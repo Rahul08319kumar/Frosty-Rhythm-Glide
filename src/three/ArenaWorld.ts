@@ -137,10 +137,10 @@ export class ArenaWorld {
     const gltfLoader = new GLTFLoader();
 
     const [skyTex, iceAlbedo, iceNormal, iceRough, propsGltf] = await Promise.all([
-      texLoader.loadAsync('assets/textures/aurora_skybox.png'),
-      texLoader.loadAsync('assets/textures/ice_surface.png'),
-      texLoader.loadAsync('assets/textures/ice_surface_normal.png'),
-      texLoader.loadAsync('assets/textures/ice_surface_roughness.png'),
+      texLoader.loadAsync('assets/textures/aurora_skybox.webp'),
+      texLoader.loadAsync('assets/textures/ice_surface.webp'),
+      texLoader.loadAsync('assets/textures/ice_surface_normal.webp'),
+      texLoader.loadAsync('assets/textures/ice_surface_roughness.webp'),
       gltfLoader.loadAsync('assets/models/arena_props.glb'),
     ]);
 

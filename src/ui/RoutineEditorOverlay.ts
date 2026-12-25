@@ -670,7 +670,6 @@ export class RoutineEditorOverlay {
     if (!this.isOpen) return;
     e.stopPropagation();
     if (e.code === 'Escape') {
-      e.preventDefault();
       this.close(true);
     } else if (e.code === 'Space') {
       e.preventDefault();

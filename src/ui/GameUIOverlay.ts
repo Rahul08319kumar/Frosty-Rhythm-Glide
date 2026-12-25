@@ -1052,22 +1052,133 @@ export class GameUIOverlay {
         color: #ffffff;
       }
 
-      /* Responsive mobile adjustments */
+      /* Responsive mobile & compact viewport adjustments */
+      @media (max-width: 820px), (max-height: 720px) {
+        .frg-modal-backdrop {
+          padding-top: max(56px, calc(env(safe-area-inset-top) + 48px));
+          padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .frg-card {
+          max-height: calc(100dvh - 68px);
+          padding: 12px 16px 14px;
+          gap: 7px;
+        }
+        .frg-title {
+          font-size: clamp(24px, 5vw, 34px);
+        }
+        .frg-chapter-btn {
+          min-height: 34px;
+          padding: 3px 3px;
+        }
+        .frg-level-tile {
+          min-height: 42px;
+          padding: 3px 2px;
+        }
+        .frg-diff-strip {
+          padding: 5px 10px;
+          gap: 4px;
+        }
+        .frg-duel-toggle,
+        .frg-score-toggle,
+        .frg-gfx-toggle {
+          min-height: 32px;
+          padding: 4px 11px;
+          font-size: 11.5px;
+        }
+        .frg-btn-primary {
+          min-height: 42px;
+          min-width: 175px;
+          padding: 8px 20px;
+          font-size: 18px;
+        }
+        .frg-btn-secondary {
+          min-height: 38px;
+          min-width: 112px;
+          padding: 6px 14px;
+          font-size: 13.5px;
+        }
+      }
       @media (max-width: 680px) {
+        .frg-card {
+          width: min(96vw, 640px);
+          padding: 11px 11px 13px;
+          gap: 6px;
+          border-radius: 20px;
+        }
+        .frg-title {
+          font-size: clamp(22px, 6.2vw, 30px);
+        }
+        .frg-subtitle {
+          font-size: 11px;
+        }
         .frg-tabs {
           grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 5px;
+        }
+        .frg-tab-btn {
+          min-height: 32px;
+          padding: 4px 6px;
+          font-size: 12px;
+        }
+        .frg-tour-header {
+          font-size: 11px;
         }
         .frg-chapter-bar {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 4px;
+        }
+        .frg-chapter-btn {
+          min-height: 32px;
+          font-size: 10px;
+          padding: 2px 2px;
+        }
+        .frg-chapter-range {
+          display: none;
         }
         .frg-track-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 5px;
         }
         .frg-track-grid.bonus {
           grid-template-columns: repeat(1, minmax(0, 1fr));
         }
         .frg-track-grid.tour {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+          gap: 4px;
+        }
+        .frg-level-tile {
+          min-height: 40px;
+          border-radius: 9px;
+        }
+        .frg-level-num {
+          font-size: 13px;
+        }
+        .frg-level-bpm {
+          font-size: 9px;
+        }
+        .frg-diff-row {
+          font-size: 10px;
+          gap: 4px;
+        }
+        .frg-detail-line {
+          font-size: 13px;
+        }
+        .frg-best-line {
+          font-size: 11.5px;
+        }
+        .frg-toggles-row {
+          gap: 5px;
+        }
+        .frg-duel-toggle,
+        .frg-score-toggle,
+        .frg-gfx-toggle {
+          min-height: 30px;
+          padding: 3px 9px;
+          font-size: 10.5px;
+          gap: 4px;
+        }
+        .frg-hint {
+          font-size: 10.5px;
         }
         .frg-trophy-grid {
           grid-template-columns: 1fr;

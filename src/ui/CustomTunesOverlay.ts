@@ -100,7 +100,6 @@ export class CustomTunesOverlay {
     this.root.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.root.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {
-        e.preventDefault();
         e.stopPropagation();
         this.close(true);
       } else {
