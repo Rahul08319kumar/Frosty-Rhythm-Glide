@@ -453,10 +453,9 @@ export class RinkScene3D {
     };
 
     // Load 3D GLB models, PBR textures, YouTube language, and cloud progression in parallel
-    const [, , , , , progression] = await Promise.all([
+    const [, , , , progression] = await Promise.all([
       loadSafe(() => this.arena.loadAssets()),
       loadSafe(() => this.skater.loadModel()),
-      loadSafe(() => this.rivalSkater.loadModel()),
       loadSafe(() => this.visuals.loadAssets()),
       ytPlayables.getLanguage(),
       hydrateProgression(),
@@ -478,7 +477,6 @@ export class RinkScene3D {
     this.customTunesOverlay.refreshRoutineBadges();
     this.arena.applyStageTheme(this.selectedTrack.theme);
     this.skater.applyOutfit(this.selectedOutfit, 0);
-    this.rivalSkater.applyOutfit(this.selectedOutfit, 0);
     this.rivalSkater.setVisible(false);
     this.ui.refreshTitleTracks(
       this.stageTab,
@@ -503,12 +501,8 @@ export class RinkScene3D {
       this.syncBestScoreToYouTube(initialOverallBest);
     }
 
-    // Position skater cleanly on the opening figure-8 and render Frame 1 before gameReady()
+    // Position skater cleanly on the opening figure-8 and compile active scene shaders once
     this.stepSimulation(0.016, true);
-    this.composer.render();
-    ytPlayables.notifyFirstFrameReady();
-
-    // Async WebGL2 shader warm-up so gameplay is silky smooth
     try {
       await warmupShaders({
         renderer: this.renderer,
@@ -516,15 +510,25 @@ export class RinkScene3D {
         camera: this.camera,
         composer: this.composer,
         textures: [...this.arena.texturesToWarmup, ...this.visuals.texturesToWarmup],
+        includeHidden: false,
       });
     } catch {
       ytPlayables.logWarning();
     }
 
+    ytPlayables.notifyFirstFrameReady();
     this.ready = true;
     this.ui.setReady();
-    this.composer.render();
     ytPlayables.notifyGameReady();
+
+    // Load Ghost Rival model in the background after gameReady() so startup stays snappy
+    void loadSafe(async () => {
+      await this.rivalSkater.loadModel();
+      this.rivalSkater.applyOutfit(this.selectedOutfit, this.elapsedClock);
+      this.rivalSkater.setVisible(
+        this.rivalDuelEnabled && (this.screen === 'playing' || this.screen === 'title')
+      );
+    });
 
     // Start render loop
     this.startLoop();
@@ -1620,9 +1624,11 @@ export class RinkScene3D {
   // ---- Routine Lifecycle ----
 
   public startRoutine(): void {
+    if (this.adInProgress) return;
     if (this.photoModeActive) {
       this.exitPhotoMode();
     }
+    void ytPlayables.getLanguage();
     this.resetSlowMoState();
     this.audio.stopSynthPreview();
     this.audio.playUiClick();

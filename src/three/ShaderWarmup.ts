@@ -7,6 +7,7 @@ export interface WarmupOptions {
   camera: THREE.Camera;
   composer?: EffectComposer;
   textures?: THREE.Texture[];
+  includeHidden?: boolean;
 }
 
 export async function warmupShaders({
@@ -15,6 +16,7 @@ export async function warmupShaders({
   camera,
   composer,
   textures = [],
+  includeHidden = false,
 }: WarmupOptions): Promise<void> {
   const savedState: Array<{
     obj: THREE.Object3D;
@@ -33,29 +35,31 @@ export async function warmupShaders({
     composer.passes.filter((pass) => pass.enabled).length > 1;
 
   try {
-    scene.traverse((obj) => {
-      if (obj instanceof THREE.Light) {
-        if (obj.visible && !liveVisibleLights.has(obj)) {
+    if (includeHidden) {
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Light) {
+          if (obj.visible && !liveVisibleLights.has(obj)) {
+            savedState.push({
+              obj,
+              visible: obj.visible,
+              frustumCulled: obj.frustumCulled,
+            });
+            obj.visible = false;
+          }
+          return;
+        }
+        if (obj instanceof THREE.Camera) return;
+        if (!obj.visible || obj.frustumCulled) {
           savedState.push({
             obj,
             visible: obj.visible,
             frustumCulled: obj.frustumCulled,
           });
-          obj.visible = false;
+          obj.visible = true;
+          obj.frustumCulled = false;
         }
-        return;
-      }
-      if (obj instanceof THREE.Camera) return;
-      if (!obj.visible || obj.frustumCulled) {
-        savedState.push({
-          obj,
-          visible: obj.visible,
-          frustumCulled: obj.frustumCulled,
-        });
-        obj.visible = true;
-        obj.frustumCulled = false;
-      }
-    });
+      });
+    }
 
     for (const tex of textures) {
       renderer.initTexture(tex);
@@ -74,8 +78,6 @@ export async function warmupShaders({
     } else {
       renderer.render(scene, camera);
     }
-
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   } finally {
     if (usesOffscreenPass) {
       renderer.setRenderTarget(prevTarget);

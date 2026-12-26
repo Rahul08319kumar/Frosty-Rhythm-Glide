@@ -185,14 +185,14 @@ export class ArenaWorld {
   }
 
   /**
-   * Generates ultra-crisp 2048x2048 procedural skate-blade etching normal & roughness maps
+   * Generates crisp 1024x1024 procedural skate-blade etching normal & roughness maps
    * with multi-scale hairline figure-8 carves and crystalline micro-frost facets.
    */
   private createSkateEtchingMaps(maxAniso: number): {
     clearcoatNormal: THREE.CanvasTexture;
     clearcoatRough: THREE.CanvasTexture;
   } {
-    const size = 2048;
+    const size = 1024;
     const normCanvas = document.createElement('canvas');
     normCanvas.width = size;
     normCanvas.height = size;
@@ -218,13 +218,13 @@ export class ArenaWorld {
     };
 
     // Layer 1: Broad sweeping figure-skating edge arcs
-    for (let i = 0; i < 480; i++) {
+    for (let i = 0; i < 240; i++) {
       const cx = rand() * size;
       const cy = rand() * size;
-      const radius = 110 + rand() * 440;
+      const radius = 55 + rand() * 220;
       const a0 = rand() * Math.PI * 2;
       const arcLen = 0.22 + rand() * 0.9;
-      const width = 0.9 + rand() * 1.9;
+      const width = 0.7 + rand() * 1.2;
 
       const tiltX = Math.floor(128 + (rand() - 0.5) * 96);
       const tiltY = Math.floor(128 + (rand() - 0.5) * 96);
@@ -237,20 +237,20 @@ export class ArenaWorld {
 
       const roughVal = Math.floor(72 + rand() * 120);
       rCtx.strokeStyle = `rgba(${roughVal}, ${roughVal}, ${roughVal}, ${0.24 + rand() * 0.34})`;
-      rCtx.lineWidth = width + 0.6;
+      rCtx.lineWidth = width + 0.4;
       rCtx.beginPath();
       rCtx.arc(cx, cy, radius, a0, a0 + arcLen);
       rCtx.stroke();
     }
 
     // Layer 2: Ultra-fine hairline micro-scratches that catch overhead spotlight speculars
-    for (let i = 0; i < 920; i++) {
+    for (let i = 0; i < 460; i++) {
       const cx = rand() * size;
       const cy = rand() * size;
-      const radius = 45 + rand() * 260;
+      const radius = 24 + rand() * 130;
       const a0 = rand() * Math.PI * 2;
       const arcLen = 0.12 + rand() * 0.45;
-      const width = 0.45 + rand() * 0.65;
+      const width = 0.4 + rand() * 0.55;
 
       const tiltX = Math.floor(128 + (rand() - 0.5) * 116);
       const tiltY = Math.floor(128 + (rand() - 0.5) * 116);
@@ -263,17 +263,17 @@ export class ArenaWorld {
 
       const roughVal = Math.floor(55 + rand() * 105);
       rCtx.strokeStyle = `rgba(${roughVal}, ${roughVal}, ${roughVal}, ${0.18 + rand() * 0.26})`;
-      rCtx.lineWidth = width + 0.35;
+      rCtx.lineWidth = width + 0.3;
       rCtx.beginPath();
       rCtx.arc(cx, cy, radius, a0, a0 + arcLen);
       rCtx.stroke();
     }
 
     // Layer 3: Subtle crystalline micro-frost speckles & trapped ice air-bubbles
-    for (let i = 0; i < 2400; i++) {
+    for (let i = 0; i < 1100; i++) {
       const x = rand() * size;
       const y = rand() * size;
-      const rad = 0.7 + rand() * 2.1;
+      const rad = 0.5 + rand() * 1.4;
       rCtx.fillStyle = `rgba(116, 116, 116, ${0.07 + rand() * 0.14})`;
       rCtx.beginPath();
       rCtx.arc(x, y, rad, 0, Math.PI * 2);
