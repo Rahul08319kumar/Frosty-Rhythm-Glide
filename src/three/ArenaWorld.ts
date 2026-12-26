@@ -100,6 +100,11 @@ export class ArenaWorld {
   private chandelierGroup!: THREE.Group;
   private championshipArchMat!: THREE.MeshStandardMaterial;
   private activeArenaThemeId: ArenaThemeId = 'crystal_rink';
+  private bootEnvTex: THREE.Texture | null = null;
+  private iceAlbedoTex: THREE.Texture | null = null;
+  private iceNormalTex: THREE.Texture | null = null;
+  private iceRoughTex: THREE.Texture | null = null;
+  private detailTexturesPromise: Promise<void> | null = null;
 
   // Rotating 3D Challenge Ice Pattern Rings (visible on Special Bonus Challenge stages)
   private challengeRingsGroup = new THREE.Group();
@@ -132,44 +137,76 @@ export class ArenaWorld {
     this.buildSnowfall();
   }
 
-  public async loadAssets(): Promise<void> {
-    const texLoader = new THREE.TextureLoader();
-    const gltfLoader = new GLTFLoader();
+  public getActiveThemeId(): ArenaThemeId {
+    return this.activeArenaThemeId;
+  }
 
-    const [skyTex, iceAlbedo, iceNormal, iceRough, propsGltf] = await Promise.all([
-      texLoader.loadAsync('assets/textures/aurora_skybox.webp'),
-      texLoader.loadAsync('assets/textures/ice_surface.webp'),
-      texLoader.loadAsync('assets/textures/ice_surface_normal.webp'),
-      texLoader.loadAsync('assets/textures/ice_surface_roughness.webp'),
-      gltfLoader.loadAsync('assets/models/arena_props.glb'),
-    ]);
+  private createBootEnvironment(): void {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d')!;
+    const grad = ctx.createLinearGradient(0, 0, 0, 32);
+    grad.addColorStop(0, '#0a1c3c');
+    grad.addColorStop(0.45, '#194978');
+    grad.addColorStop(0.65, '#3b7bb0');
+    grad.addColorStop(1, '#0c1d36');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 32);
 
-    // 1. Equirectangular skybox & PMREM reflections for crystal-clear specular ice
-    skyTex.mapping = THREE.EquirectangularReflectionMapping;
-    skyTex.colorSpace = THREE.SRGBColorSpace;
-    this.scene.background = skyTex;
-    this.scene.backgroundIntensity = 0.94;
+    const bootEquirect = new THREE.CanvasTexture(canvas);
+    bootEquirect.mapping = THREE.EquirectangularReflectionMapping;
+    bootEquirect.colorSpace = THREE.SRGBColorSpace;
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     pmrem.compileEquirectangularShader();
-    const envTex = pmrem.fromEquirectangular(skyTex).texture;
-    this.scene.environment = envTex;
-    this.scene.environmentIntensity = 0.86;
+    this.bootEnvTex = pmrem.fromEquirectangular(bootEquirect).texture;
     pmrem.dispose();
+    bootEquirect.dispose();
 
-    // 2. High-res PBR ice textures + procedural skate-blade etching clearcoat maps
-    const maxAniso = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
-    iceAlbedo.colorSpace = THREE.SRGBColorSpace;
-    for (const tex of [iceAlbedo, iceNormal, iceRough]) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3.5, 2.4);
-      tex.anisotropy = maxAniso;
-      this.texturesToWarmup.push(tex);
-    }
+    this.scene.background = new THREE.Color(0x0c1d36);
+    this.scene.environment = this.bootEnvTex;
+    this.scene.environmentIntensity = 0.86;
+  }
+
+  private createBaseIceTexture(
+    fillStyle: string,
+    srgb: boolean,
+    maxAniso: number
+  ): THREE.Texture {
+    const size = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = fillStyle;
+    ctx.fillRect(0, 0, size, size);
+
+    const tex = new THREE.Texture(canvas);
+    tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3.5, 2.4);
+    tex.anisotropy = maxAniso;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  public async loadAssets(): Promise<void> {
+    const gltfLoader = new GLTFLoader();
+
+    // 1. Instant boot sky/PMREM environment & 512px base PBR ice maps + blade etchings (zero extra RTTs)
+    this.createBootEnvironment();
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const iceAlbedo = this.createBaseIceTexture('#d4efff', true, maxAniso);
+    const iceNormal = this.createBaseIceTexture('rgb(128, 128, 255)', false, maxAniso);
+    const iceRough = this.createBaseIceTexture('rgb(190, 190, 190)', false, maxAniso);
+    this.iceAlbedoTex = iceAlbedo;
+    this.iceNormalTex = iceNormal;
+    this.iceRoughTex = iceRough;
 
     const { clearcoatNormal, clearcoatRough } = this.createSkateEtchingMaps(maxAniso);
-    this.texturesToWarmup.push(clearcoatNormal, clearcoatRough);
+    this.texturesToWarmup.push(iceAlbedo, iceNormal, iceRough, clearcoatNormal, clearcoatRough);
 
     this.iceMaterial.map = iceAlbedo;
     this.iceMaterial.normalMap = iceNormal;
@@ -180,19 +217,70 @@ export class ArenaWorld {
     this.iceMaterial.clearcoatRoughnessMap = clearcoatRough;
     this.iceMaterial.needsUpdate = true;
 
-    // 3. Place Blender-sculpted winter arena props around the oval
+    // 2. Load compact arena props GLB for Frame 1
+    const propsGltf = await gltfLoader.loadAsync('assets/models/arena_props.glb');
     this.populateArenaProps(propsGltf.scene);
   }
 
   /**
-   * Generates crisp 1024x1024 procedural skate-blade etching normal & roughness maps
+   * Streams hi-res skybox + 512px PBR ice maps after gameReady() without blocking startup or recompiling shaders.
+   */
+  public loadDetailTexturesInBackground(onError?: () => void): Promise<void> {
+    if (this.detailTexturesPromise) return this.detailTexturesPromise;
+
+    const imgLoader = new THREE.ImageLoader();
+    const texLoader = new THREE.TextureLoader();
+
+    const upgradeImageInPlace = async (url: string, target: THREE.Texture | null) => {
+      if (!target) return;
+      const img = await imgLoader.loadAsync(url);
+      target.image = img;
+      target.needsUpdate = true;
+    };
+
+    const upgradeSkybox = async () => {
+      const skyTex = await texLoader.loadAsync('assets/textures/aurora_skybox.webp');
+      skyTex.mapping = THREE.EquirectangularReflectionMapping;
+      skyTex.colorSpace = THREE.SRGBColorSpace;
+      this.scene.background = skyTex;
+      this.scene.backgroundIntensity = 0.94;
+
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      pmrem.compileEquirectangularShader();
+      const envTex = pmrem.fromEquirectangular(skyTex).texture;
+      pmrem.dispose();
+
+      this.scene.environment = envTex;
+      this.scene.environmentIntensity = 0.86;
+      if (this.bootEnvTex) {
+        this.bootEnvTex.dispose();
+        this.bootEnvTex = null;
+      }
+    };
+
+    this.detailTexturesPromise = Promise.all([
+      upgradeSkybox(),
+      upgradeImageInPlace('assets/textures/ice_surface.webp', this.iceAlbedoTex),
+      upgradeImageInPlace('assets/textures/ice_surface_normal.webp', this.iceNormalTex),
+      upgradeImageInPlace('assets/textures/ice_surface_roughness.webp', this.iceRoughTex),
+    ])
+      .then(() => undefined)
+      .catch(() => {
+        onError?.();
+      });
+
+    return this.detailTexturesPromise;
+  }
+
+  /**
+   * Generates crisp 512x512 procedural skate-blade etching normal & roughness maps
    * with multi-scale hairline figure-8 carves and crystalline micro-frost facets.
    */
   private createSkateEtchingMaps(maxAniso: number): {
     clearcoatNormal: THREE.CanvasTexture;
     clearcoatRough: THREE.CanvasTexture;
   } {
-    const size = 1024;
+    const size = 512;
     const normCanvas = document.createElement('canvas');
     normCanvas.width = size;
     normCanvas.height = size;
@@ -218,10 +306,10 @@ export class ArenaWorld {
     };
 
     // Layer 1: Broad sweeping figure-skating edge arcs
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 120; i++) {
       const cx = rand() * size;
       const cy = rand() * size;
-      const radius = 55 + rand() * 220;
+      const radius = 32 + rand() * 115;
       const a0 = rand() * Math.PI * 2;
       const arcLen = 0.22 + rand() * 0.9;
       const width = 0.7 + rand() * 1.2;
@@ -244,10 +332,10 @@ export class ArenaWorld {
     }
 
     // Layer 2: Ultra-fine hairline micro-scratches that catch overhead spotlight speculars
-    for (let i = 0; i < 460; i++) {
+    for (let i = 0; i < 220; i++) {
       const cx = rand() * size;
       const cy = rand() * size;
-      const radius = 24 + rand() * 130;
+      const radius = 14 + rand() * 68;
       const a0 = rand() * Math.PI * 2;
       const arcLen = 0.12 + rand() * 0.45;
       const width = 0.4 + rand() * 0.55;
@@ -270,7 +358,7 @@ export class ArenaWorld {
     }
 
     // Layer 3: Subtle crystalline micro-frost speckles & trapped ice air-bubbles
-    for (let i = 0; i < 1100; i++) {
+    for (let i = 0; i < 420; i++) {
       const x = rand() * size;
       const y = rand() * size;
       const rad = 0.5 + rand() * 1.4;

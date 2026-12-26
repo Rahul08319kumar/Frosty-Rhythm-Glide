@@ -475,7 +475,9 @@ export class RinkScene3D {
     }
 
     this.customTunesOverlay.refreshRoutineBadges();
-    this.arena.applyStageTheme(this.selectedTrack.theme);
+    if (this.selectedTrack.theme.arenaThemeId && this.selectedTrack.theme.arenaThemeId !== this.arena.getActiveThemeId()) {
+      this.arena.applyStageTheme(this.selectedTrack.theme);
+    }
     this.skater.applyOutfit(this.selectedOutfit, 0);
     this.rivalSkater.setVisible(false);
     this.ui.refreshTitleTracks(
@@ -520,6 +522,9 @@ export class RinkScene3D {
     this.ready = true;
     this.ui.setReady();
     ytPlayables.notifyGameReady();
+
+    // Stream hi-res skybox, PBR ice maps, and Ghost Rival in the background after gameReady()
+    void this.arena.loadDetailTexturesInBackground(() => ytPlayables.logWarning());
 
     // Load Ghost Rival model in the background after gameReady() so startup stays snappy
     void loadSafe(async () => {

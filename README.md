@@ -55,7 +55,7 @@
     <td width="50%" valign="top">
       <h3>🌟 8K Ultra PBR Arena &amp; Photo Mode</h3>
       <ul>
-        <li><strong>Reflective PBR Ice &amp; Blade Grooves:</strong> Real-time planar <code>Reflector</code>, 1024px skate-etching clearcoat &amp; WebP PBR normal/roughness maps, persistent glowing skate-blade scratches, and 4× MSAA HDR selective <code>UnrealBloomPass</code>.</li>
+        <li><strong>Reflective PBR Ice &amp; Blade Grooves:</strong> Real-time planar <code>Reflector</code>, 512px skate-etching clearcoat &amp; WebP PBR normal/roughness maps, persistent glowing skate-blade scratches, and 4× MSAA HDR selective <code>UnrealBloomPass</code>.</li>
         <li><strong>Multi-Style Reactive Audio:</strong> Procedural Web Audio arrangements (<em>Classic Winter</em>, <em>Majestic Orchestral</em>, <em>Aurora Electronic</em>) plus continuous ice-glide hiss, steel-edge carve scrapes, and landing impacts.</li>
         <li><strong>Frozen Photo Mode &amp; Custom Tunes:</strong> Freeze mid-routine (<code>P</code>) to orbit, grade lighting, bloom, and filters (export PNG), or import custom audio / craft charts in the <strong>Synth Studio &amp; Routine Editor</strong>.</li>
       </ul>

@@ -61,10 +61,6 @@ export async function warmupShaders({
       });
     }
 
-    for (const tex of textures) {
-      renderer.initTexture(tex);
-    }
-
     if (usesOffscreenPass && composer) {
       renderer.setRenderTarget(composer.readBuffer);
     }

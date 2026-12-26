@@ -228,7 +228,7 @@ export class RhythmVisuals3D {
   public async loadAssets(): Promise<void> {
     const loader = new THREE.TextureLoader();
     try {
-      const tex = await loader.loadAsync('assets/sprites/snowflake_gem.png');
+      const tex = await loader.loadAsync('assets/sprites/snowflake_gem.webp');
       tex.colorSpace = THREE.SRGBColorSpace;
       this.snowflakeTex = tex;
       this.texturesToWarmup.push(tex);
